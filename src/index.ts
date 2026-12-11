@@ -84,7 +84,22 @@ async function initializeServices(io: SocketIOServer): Promise<void> {
     logger.warn('Positions setup failed:', (e as Error).message);
   }
 
-  if (config.ai.llmProvider === 'openrouter') {
+  if (config.ai.llmProvider === 'groq') {
+    if (!config.ai.groqApiKey) {
+      logger.error(
+        'LLM_PROVIDER=groq but GROQ_API_KEY is empty — interview AI will use fallback questions'
+      );
+    } else {
+      const healthy = await llmService.healthCheck();
+      if (healthy) {
+        logger.info(`Groq ready (model: ${config.ai.groqModel})`);
+      } else {
+        logger.warn(
+          `Groq health check failed. Verify GROQ_API_KEY and model ${config.ai.groqModel}.`
+        );
+      }
+    }
+  } else if (config.ai.llmProvider === 'openrouter') {
     if (!config.ai.openRouterApiKey) {
       logger.error(
         'LLM_PROVIDER=openrouter but OPENROUTER_API_KEY is empty — interview AI will use fallback questions'
@@ -103,7 +118,7 @@ async function initializeServices(io: SocketIOServer): Promise<void> {
     const ollamaHealthy = await llmService.healthCheck();
     if (!ollamaHealthy) {
       logger.warn(
-        `Ollama is not accessible at ${config.ai.ollamaBaseUrl}. Set LLM_PROVIDER=openrouter + OPENROUTER_API_KEY, or pull a model (e.g. ollama pull ${config.ai.ollamaModel}).`
+        `Ollama is not accessible at ${config.ai.ollamaBaseUrl}. Set LLM_PROVIDER=groq + GROQ_API_KEY, or pull a model (e.g. ollama pull ${config.ai.ollamaModel}).`
       );
     }
   }

@@ -98,8 +98,12 @@ router.post('/resume-upload', upload.single('resume'), (req: Request, res: Respo
   if (!req.file) {
     return res.status(400).json({ error: 'Resume file is required' });
   }
-  const host = `${req.protocol}://${req.get('host')}`;
-  const resumeUrl = `${host}/uploads/resumes/${req.file.filename}`;
+  const forwardedProto = (req.get('x-forwarded-proto') || req.protocol || 'https')
+    .split(',')[0]
+    .trim();
+  const forwardedHost = req.get('x-forwarded-host') || req.get('host');
+  const base = (config.publicUrl || `${forwardedProto}://${forwardedHost}`).replace(/\/$/, '');
+  const resumeUrl = `${base}/uploads/resumes/${req.file.filename}`;
   return res.status(201).json({
     resumeUrl,
     fileName: req.file.originalname,

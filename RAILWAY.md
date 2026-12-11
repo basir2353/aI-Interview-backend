@@ -11,35 +11,37 @@ This backend is configured for [Railway](https://railway.app) using the included
 5. Set the required environment variables (see below).
 6. Deploy. Tables are created automatically on first boot via `bootstrapDatabase()`.
 
-## LLM: OpenRouter (recommended for Railway)
+## LLM: Groq (recommended for Railway)
 
-Ollama is **not required**. Use OpenRouter for interview questions and evaluation.
+Ollama is **not required**. Use Groq for interview questions and evaluation.
 
-1. Get an API key at [openrouter.ai](https://openrouter.ai).
+1. Get an API key at [console.groq.com](https://console.groq.com).
 2. On your **backend** service → **Variables**, set:
 
    ```env
-   LLM_PROVIDER=openrouter
-   OPENROUTER_API_KEY=sk-or-v1-...
-   OPENROUTER_MODEL=openai/gpt-4o-mini
+   LLM_PROVIDER=groq
+   GROQ_API_KEY=gsk_...
+   GROQ_BASE_URL=https://api.groq.com/openai/v1
+   GROQ_MODEL=openai/gpt-oss-120b
    ```
 
-3. Remove any leftover `OLLAMA_BASE_URL` / `OLLAMA_MODEL` if you deleted the Ollama service.
-4. **Redeploy the backend**, then check logs for: `OpenRouter ready (model: ...)`.
-5. Smoke test: `GET /api/v1/llm/health` should return `{ "status": "ok", "service": "openrouter", ... }`.
+3. Remove leftover `OLLAMA_*` / dead `OPENROUTER_*` keys if unused.
+4. **Redeploy the backend**, then check logs for: `Groq ready (model: ...)`.
+5. Smoke test: `GET /api/v1/llm/health` should return `{ "status": "ok", "service": "groq", ... }`.
 
-### Optional: local Ollama (dev only)
+### Optional: OpenRouter / local Ollama
 
-Set `LLM_PROVIDER=ollama` with `OLLAMA_BASE_URL` and `OLLAMA_MODEL` when running Ollama locally. Not needed on Railway.
+- OpenRouter: `LLM_PROVIDER=openrouter` + `OPENROUTER_API_KEY` + `OPENROUTER_MODEL`
+- Ollama (local only): `LLM_PROVIDER=ollama` + `OLLAMA_BASE_URL` + `OLLAMA_MODEL`
 
 ## Required environment variables
 
 | Variable | Description |
 |----------|-------------|
 | `JWT_SECRET` | Long random string for auth tokens |
-| `LLM_PROVIDER` | `openrouter` (production) or `ollama` (local) |
-| `OPENROUTER_API_KEY` | Required when `LLM_PROVIDER=openrouter` ([openrouter.ai](https://openrouter.ai)) |
-| `OPENROUTER_MODEL` | e.g. `openai/gpt-4o-mini` |
+| `LLM_PROVIDER` | `groq` (production), `openrouter`, or `ollama` (local) |
+| `GROQ_API_KEY` | Required when `LLM_PROVIDER=groq` ([console.groq.com](https://console.groq.com)) |
+| `GROQ_MODEL` | e.g. `openai/gpt-oss-120b` |
 | `FRONTEND_URL` | Your deployed frontend URL (e.g. `https://www.intervionai.online`) |
 | `ADMIN_EMAIL` / `ADMIN_PASSWORD` | Admin login credentials |
 

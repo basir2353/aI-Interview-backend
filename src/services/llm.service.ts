@@ -56,10 +56,40 @@ export class LLMService {
         return config.ai.llmProvider === 'openrouter';
     }
 
+    private get isGroq(): boolean {
+        return config.ai.llmProvider === 'groq';
+    }
+
     /**
      * Health check for the active LLM provider.
      */
     async healthCheck(): Promise<boolean> {
+        if (this.isGroq) {
+            if (!config.ai.groqApiKey) {
+                logger.warn('Groq selected but GROQ_API_KEY is empty');
+                return false;
+            }
+            try {
+                await axios.get(`${config.ai.groqBaseUrl}/models`, {
+                    headers: { Authorization: `Bearer ${config.ai.groqApiKey}` },
+                    timeout: 8000,
+                });
+                logger.info('Groq health check passed', { model: config.ai.groqModel });
+                return true;
+            } catch (error) {
+                const status = axios.isAxiosError(error) ? error.response?.status : undefined;
+                if (status === 401 || status === 403) {
+                    logger.warn('Groq health check failed: invalid API key', { status });
+                    return false;
+                }
+                logger.warn('Groq models probe failed; API key is set — chat may still work', {
+                    status,
+                    message: error instanceof Error ? error.message : String(error),
+                });
+                return true;
+            }
+        }
+
         if (this.isOpenRouter) {
             if (!config.ai.openRouterApiKey) {
                 logger.warn('OpenRouter selected but OPENROUTER_API_KEY is empty');
@@ -144,7 +174,7 @@ export class LLMService {
      * Generate a complete response (non-streaming).
      */
     async generate(prompt: string, context?: number[]): Promise<string> {
-        if (this.isOpenRouter) {
+        if (this.isOpenRouter || this.isGroq) {
             try {
                 const llm = getLLMService();
                 const result = await llm.chat(
@@ -153,7 +183,7 @@ export class LLMService {
                 );
                 return result.content || fallbackReplyFromPrompt(prompt);
             } catch (error) {
-                logger.error('OpenRouter generation failed', { error });
+                logger.error(`${this.isGroq ? 'Groq' : 'OpenRouter'} generation failed`, { error });
                 return fallbackReplyFromPrompt(prompt);
             }
         }
@@ -204,7 +234,7 @@ export class LLMService {
         prompt: string,
         context?: number[]
     ): AsyncGenerator<string, void, unknown> {
-        if (this.isOpenRouter) {
+        if (this.isOpenRouter || this.isGroq) {
             const text = await this.generate(prompt, context);
             yield text;
             return;

@@ -62,15 +62,20 @@ export const config = {
   ai: {
     openaiApiKey: process.env.OPENAI_API_KEY || '',
     anthropicApiKey: process.env.ANTHROPIC_API_KEY || '',
-    /** `ollama` | `openrouter` — explicit pick; otherwise openrouter when OPENROUTER_API_KEY is set. */
+    /** `ollama` | `openrouter` | `groq` — explicit pick; else groq / openrouter if keys set. */
     llmProvider: (() => {
       const explicit = (process.env.LLM_PROVIDER || '').toLowerCase();
-      if (explicit === 'ollama' || explicit === 'openrouter') return explicit;
-      return process.env.OPENROUTER_API_KEY ? 'openrouter' : 'ollama';
-    })() as 'ollama' | 'openrouter',
+      if (explicit === 'ollama' || explicit === 'openrouter' || explicit === 'groq') return explicit;
+      if (process.env.GROQ_API_KEY) return 'groq';
+      if (process.env.OPENROUTER_API_KEY) return 'openrouter';
+      return 'ollama';
+    })() as 'ollama' | 'openrouter' | 'groq',
     openRouterApiKey: process.env.OPENROUTER_API_KEY || '',
     aiccApiKey: process.env.AICC_API_KEY || '',
     openRouterModel: process.env.OPENROUTER_MODEL || 'openai/gpt-4o-mini',
+    groqApiKey: process.env.GROQ_API_KEY || '',
+    groqBaseUrl: (process.env.GROQ_BASE_URL || 'https://api.groq.com/openai/v1').replace(/\/$/, ''),
+    groqModel: process.env.GROQ_MODEL || 'openai/gpt-oss-120b',
     ollamaBaseUrl: process.env.OLLAMA_BASE_URL || 'http://localhost:11434',
     ollamaModel: process.env.OLLAMA_MODEL || 'llama3.2',
     defaultTemperature: 0.4,

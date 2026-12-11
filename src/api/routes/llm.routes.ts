@@ -17,21 +17,25 @@ router.get('/health', async (req, res) => {
             res.json({
                 status: 'ok',
                 service: provider,
-                ...(provider === 'openrouter'
-                    ? { model: config.ai.openRouterModel }
-                    : {
-                          baseUrl: config.ai.ollamaBaseUrl,
-                          model: config.ai.ollamaModel,
-                      }),
+                ...(provider === 'groq'
+                    ? { model: config.ai.groqModel, baseUrl: config.ai.groqBaseUrl }
+                    : provider === 'openrouter'
+                      ? { model: config.ai.openRouterModel }
+                      : {
+                            baseUrl: config.ai.ollamaBaseUrl,
+                            model: config.ai.ollamaModel,
+                        }),
             });
         } else {
             res.status(503).json({
                 status: 'unavailable',
                 service: provider,
                 message:
-                    provider === 'openrouter'
-                        ? 'OpenRouter is not accessible — check OPENROUTER_API_KEY'
-                        : 'Ollama service is not accessible',
+                    provider === 'groq'
+                        ? 'Groq is not accessible — check GROQ_API_KEY'
+                        : provider === 'openrouter'
+                          ? 'OpenRouter is not accessible — check OPENROUTER_API_KEY'
+                          : 'Ollama service is not accessible',
             });
         }
     } catch (error) {
